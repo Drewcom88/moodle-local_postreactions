@@ -25,7 +25,7 @@ Feature: Reacting to forum posts is accessible
       | forum  | user     | name         | message            |
       | forum1 | teacher1 | Discussion 1 | First post message |
 
-  @axe
+  @accessibility
   Scenario: A keyboard user opens the Picker, moves through it and reacts
     Given I am on the "Forum 1" "forum activity" page logged in as "student1"
     And I follow "Discussion 1"
