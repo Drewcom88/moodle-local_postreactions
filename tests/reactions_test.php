@@ -45,10 +45,10 @@ final class reactions_test extends \advanced_testcase {
         $post = $this->create_post();
         $user = $this->getDataGenerator()->create_user();
 
-        $this->assertTrue(reactions::toggle($post->id, $user->id, reaction_type::HEART));
+        $this->assertTrue(reactions::toggle($post->id, $user->id, reaction_type::HEART)['added']);
         $this->assertSame(1, $this->summary_count($post->id, $user->id, reaction_type::HEART));
 
-        $this->assertFalse(reactions::toggle($post->id, $user->id, reaction_type::HEART));
+        $this->assertFalse(reactions::toggle($post->id, $user->id, reaction_type::HEART)['added']);
         $this->assertSame([], reactions::summaries([$post->id], $user->id)[$post->id]);
     }
 

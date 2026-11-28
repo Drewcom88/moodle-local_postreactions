@@ -20,6 +20,8 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_postreactions\event\reaction_added;
+use local_postreactions\event\reaction_removed;
 use local_postreactions\reaction_type;
 use local_postreactions\reactions;
 
@@ -78,7 +80,13 @@ class toggle_reaction extends external_api {
             throw new \moodle_exception('cannotreact', 'local_postreactions');
         }
 
-        reactions::toggle($postid, $USER->id, $type);
+        $outcome = reactions::toggle($postid, $USER->id, $type);
+        $eventclass = $outcome['added'] ? reaction_added::class : reaction_removed::class;
+        $eventclass::create([
+            'objectid' => $outcome['id'],
+            'context' => $post->context,
+            'other' => ['postid' => $postid, 'discussionid' => $post->discussionid, 'reaction' => $type->value],
+        ])->trigger();
 
         return post_access::export_posts($visible, $USER)[0];
     }

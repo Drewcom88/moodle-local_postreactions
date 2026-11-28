@@ -94,7 +94,7 @@ final class post_access {
                 $canpost[$discussion->get_id()] = self::can_post_in_discussion($forum, $discussion, $user);
             }
             $canreact = $enabled && $hascapability && $canpost[$discussion->get_id()];
-            $visible[$post->get_id()] = new visible_post($context, $canreact, $hascapability, $enabled);
+            $visible[$post->get_id()] = new visible_post($context, $discussion->get_id(), $canreact, $hascapability, $enabled);
         }
         return $visible;
     }

@@ -35,26 +35,26 @@ final class reactions {
      * @param int $postid The forum post id.
      * @param int $userid The reacting user's id.
      * @param reaction_type $type The Reaction type.
-     * @return bool True if the user now holds the Reaction, false if it was removed.
+     * @return array{added: bool, id: int} Whether the Reaction was added (else removed) and its record id.
      */
-    public static function toggle(int $postid, int $userid, reaction_type $type): bool {
+    public static function toggle(int $postid, int $userid, reaction_type $type): array {
         global $DB;
 
         $conditions = ['postid' => $postid, 'userid' => $userid, 'reaction' => $type->value];
-        if ($DB->record_exists(self::TABLE, $conditions)) {
-            $DB->delete_records(self::TABLE, $conditions);
-            return false;
+        if ($id = $DB->get_field(self::TABLE, 'id', $conditions)) {
+            $DB->delete_records(self::TABLE, ['id' => $id]);
+            return ['added' => false, 'id' => (int) $id];
         }
 
         try {
-            $DB->insert_record(self::TABLE, (object) ($conditions + ['timecreated' => time()]));
+            $id = $DB->insert_record(self::TABLE, (object) ($conditions + ['timecreated' => time()]));
         } catch (\dml_write_exception $e) {
             // A concurrent request added the same Reaction first; the outcome is the same.
-            if (!$DB->record_exists(self::TABLE, $conditions)) {
+            if (!$id = $DB->get_field(self::TABLE, 'id', $conditions)) {
                 throw $e;
             }
         }
-        return true;
+        return ['added' => true, 'id' => (int) $id];
     }
 
     /**
