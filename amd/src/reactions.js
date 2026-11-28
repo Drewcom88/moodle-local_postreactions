@@ -334,26 +334,75 @@ const describeTypes = async(types) => {
     }));
 };
 
+/** @type {Set<Number>} Posts waiting to have their Reaction bar loaded. */
+const pendingPostIds = new Set();
+
+/** @type {Number|null} Timer batching newly added posts into one request. */
+let pendingTimer = null;
+
+/** Milliseconds to wait for more posts to be added before loading their Reactions. */
+const BATCH_DELAY = 50;
+
 /**
- * Render the Reaction bar on every post on the page.
+ * Find posts within the given nodes that do not have a Reaction bar yet.
+ *
+ * @param {Node[]} nodes The nodes to search, including themselves
+ * @returns {HTMLElement[]}
+ */
+const findPostsWithoutBar = (nodes) => nodes
+    .filter((node) => node.nodeType === Node.ELEMENT_NODE)
+    .flatMap((node) => [...(node.matches(SELECTORS.POST) ? [node] : []), ...node.querySelectorAll(SELECTORS.POST)])
+    .filter((post) => !findOwn(post, SELECTORS.BAR));
+
+/**
+ * Load and render the Reaction bars of the given posts, batching posts that arrive close together.
+ *
+ * @param {HTMLElement[]} posts
+ */
+const queuePosts = (posts) => {
+    posts.forEach((post) => pendingPostIds.add(Number(post.dataset.postId)));
+    if (!pendingPostIds.size || pendingTimer !== null) {
+        return;
+    }
+    pendingTimer = setTimeout(async() => {
+        const postids = [...pendingPostIds];
+        pendingPostIds.clear();
+        pendingTimer = null;
+        try {
+            const summaries = await getReactions(postids);
+            await Promise.all(summaries.map(renderBar));
+        } catch (error) {
+            Notification.exception(error);
+        }
+    }, BATCH_DELAY);
+};
+
+/**
+ * Give a Reaction bar to posts added after the page loaded, such as inline replies and expanded nested replies.
+ */
+const watchForNewPosts = () => {
+    const observer = new MutationObserver((mutations) => {
+        queuePosts(findPostsWithoutBar(mutations.flatMap((mutation) => [...mutation.addedNodes])));
+    });
+    observer.observe(document.body, {childList: true, subtree: true});
+};
+
+/**
+ * Render the Reaction bar on every post on the page, and on posts added to it later.
  *
  * @param {String[]} types Reaction type keys in display order
  */
 export const init = async(types) => {
-    const postids = [...document.querySelectorAll(SELECTORS.POST)].map((post) => Number(post.dataset.postId));
-    if (!postids.length) {
-        return;
-    }
-
     document.addEventListener('click', handleClick);
     document.addEventListener('keydown', handleKeydown);
     document.addEventListener('mouseout', resetTooltip);
     document.addEventListener('focusout', resetTooltip);
     try {
-        const [described, summaries] = await Promise.all([describeTypes(types), getReactions([...new Set(postids)])]);
-        reactionTypes = described;
-        await Promise.all(summaries.map(renderBar));
+        reactionTypes = await describeTypes(types);
     } catch (error) {
         Notification.exception(error);
+        return;
     }
+    watchForNewPosts();
+    queuePosts([...document.querySelectorAll(SELECTORS.POST)]);
 };
