@@ -84,4 +84,12 @@ final class forum_settings {
         global $DB;
         $DB->delete_records(self::TABLE, ['cmid' => $cmid]);
     }
+
+    /**
+     * Forget the settings of forums that no longer exist, after core removed course modules in bulk.
+     */
+    public static function forget_orphans(): void {
+        global $DB;
+        $DB->delete_records_select(self::TABLE, 'cmid NOT IN (SELECT id FROM {course_modules})');
+    }
 }

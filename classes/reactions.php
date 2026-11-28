@@ -126,4 +126,32 @@ final class reactions {
         $rows->close();
         return $reactors;
     }
+
+    /**
+     * Delete every Reaction on a post.
+     *
+     * @param int $postid The forum post id.
+     */
+    public static function delete_for_post(int $postid): void {
+        global $DB;
+        $DB->delete_records(self::TABLE, ['postid' => $postid]);
+    }
+
+    /**
+     * Delete every Reaction a user holds.
+     *
+     * @param int $userid The user id.
+     */
+    public static function delete_for_user(int $userid): void {
+        global $DB;
+        $DB->delete_records(self::TABLE, ['userid' => $userid]);
+    }
+
+    /**
+     * Delete Reactions on posts that no longer exist, after core removed posts in bulk.
+     */
+    public static function delete_orphans(): void {
+        global $DB;
+        $DB->delete_records_select(self::TABLE, 'postid NOT IN (SELECT id FROM {forum_posts})');
+    }
 }
