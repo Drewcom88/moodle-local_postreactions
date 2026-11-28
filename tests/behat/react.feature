@@ -87,3 +87,36 @@ Feature: React to forum posts
     When I am on the "Forum 1" "forum activity" page logged in as "student1"
     And I follow "Discussion 1"
     Then I should see "9+" in the ".local-postreactions-chip[data-reaction='heart']" "css_element"
+
+  Scenario: Past the forum's cut-off date Chips are shown but cannot be changed
+    Given the following "activities" exist:
+      | activity | name         | course | idnumber | cutoffdate     |
+      | forum    | Closed forum | C1     | forum2   | ##yesterday##  |
+    And the following "mod_forum > discussions" exist:
+      | forum  | user     | name         | message      |
+      | forum2 | teacher1 | Closed topic | Closed post  |
+    And the following "local_postreactions > reactions" exist:
+      | post         | user     | reaction |
+      | Closed topic | student2 | tick     |
+    When I am on the "Closed forum" "forum activity" page logged in as "student1"
+    And I follow "Closed topic"
+    Then "Add reaction" "button" should not exist
+    And ".local-postreactions-chip[data-reaction='tick'][aria-disabled='true']" "css_element" should exist
+    When I click on ".local-postreactions-chip[data-reaction='tick']" "css_element"
+    Then I should see "1" in the ".local-postreactions-chip[data-reaction='tick']" "css_element"
+    And ".local-postreactions-chip-reacted" "css_element" should not exist
+
+  Scenario: Students see Chips in an announcements forum but cannot react
+    Given the following "activities" exist:
+      | activity | name          | course | idnumber | type |
+      | forum    | Announcements | C1     | news1    | news |
+    And the following "mod_forum > discussions" exist:
+      | forum | user     | name      | message      |
+      | news1 | teacher1 | Welcome   | Hello class  |
+    And the following "local_postreactions > reactions" exist:
+      | post    | user     | reaction |
+      | Welcome | teacher1 | smile    |
+    When I am on the "Announcements" "forum activity" page logged in as "student1"
+    And I follow "Welcome"
+    Then "Add reaction" "button" should not exist
+    And ".local-postreactions-chip[data-reaction='smile'][aria-disabled='true']" "css_element" should exist

@@ -105,3 +105,7 @@
 .local-postreactions-chip.local-postreactions-tooltip-dismissed .local-postreactions-tooltip {
     display: none;
 }
+
+.local-postreactions-chip[aria-disabled="true"] {
+    cursor: default;
+}

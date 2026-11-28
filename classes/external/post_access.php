@@ -32,11 +32,13 @@ final class post_access {
     /**
      * Find which of the given posts the user can see, validating each forum's context on the way.
      *
-     * Posts that do not exist or that the user cannot see are left out.
+     * Posts that do not exist or that the user cannot see are left out. Reacting follows the same availability as
+     * replying: it needs the react capability and the forum's own permission to post in the discussion, so it is
+     * unavailable in locked discussions, after the cut-off date, and wherever the user cannot reply.
      *
      * @param int[] $postids The forum post ids.
      * @param \stdClass $user The user viewing the posts.
-     * @return array<int, \context_module> The visible post ids mapped to their forum's context.
+     * @return visible_post[] Keyed by post id.
      */
     public static function visible_posts(array $postids, \stdClass $user): array {
         if (!$postids) {
@@ -63,32 +65,60 @@ final class post_access {
 
         $visible = [];
         $capabilitymanagers = [];
+        $canpost = [];
         foreach ($posts as $post) {
             $discussion = $discussions[$post->get_discussion_id()] ?? null;
             $forum = $discussion ? ($forums[$discussion->get_forum_id()] ?? null) : null;
             if (!$forum) {
                 continue;
             }
+            $context = $forum->get_context();
             if (!isset($capabilitymanagers[$forum->get_id()])) {
-                external_api::validate_context($forum->get_context());
+                external_api::validate_context($context);
                 $capabilitymanagers[$forum->get_id()] = container::get_manager_factory()->get_capability_manager($forum);
             }
-            if ($capabilitymanagers[$forum->get_id()]->can_view_post($user, $discussion, $post)) {
-                $visible[$post->get_id()] = $forum->get_context();
+            if (!$capabilitymanagers[$forum->get_id()]->can_view_post($user, $discussion, $post)) {
+                continue;
             }
+
+            $hascapability = !isguestuser($user) && has_capability('local/postreactions:react', $context, $user);
+            if ($hascapability && !isset($canpost[$discussion->get_id()])) {
+                $canpost[$discussion->get_id()] = self::can_post_in_discussion($forum, $discussion, $user);
+            }
+            $canreact = $hascapability && $canpost[$discussion->get_id()];
+            $visible[$post->get_id()] = new visible_post($context, $canreact, $hascapability);
         }
         return $visible;
     }
 
     /**
-     * Whether the user may react to posts in the given forum context.
+     * Whether the user may post in a discussion, by the forum's own rules, ignoring post throttling.
      *
-     * @param \context_module $context The forum's context.
+     * This covers locked discussions, cut-off dates (each with its override capability), group membership and the
+     * per-forum-type posting capabilities, such as students not posting in an announcements forum.
+     *
+     * @param \mod_forum\local\entities\forum $forum The forum.
+     * @param \mod_forum\local\entities\discussion $discussion The discussion.
      * @param \stdClass $user The user.
      * @return bool
      */
-    public static function can_react(\context_module $context, \stdClass $user): bool {
-        return !isguestuser($user) && has_capability('local/postreactions:react', $context, $user);
+    private static function can_post_in_discussion(
+        \mod_forum\local\entities\forum $forum,
+        \mod_forum\local\entities\discussion $discussion,
+        \stdClass $user
+    ): bool {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/forum/lib.php');
+
+        $mappers = container::get_legacy_data_mapper_factory();
+        return forum_user_can_post(
+            $mappers->get_forum_data_mapper()->to_legacy_object($forum),
+            $mappers->get_discussion_data_mapper()->to_legacy_object($discussion),
+            $user,
+            $forum->get_course_module_record(),
+            $forum->get_course_record(),
+            $forum->get_context()
+        );
     }
 
     /**
@@ -115,7 +145,7 @@ final class post_access {
     /**
      * Export the Reactions on visible posts in the shape described by {@see post_structure()}.
      *
-     * @param array $visible Visible post ids mapped to their forum's context.
+     * @param visible_post[] $visible From {@see visible_posts()}, keyed by post id.
      * @param \stdClass $user The viewing user.
      * @return array[] One entry per post, in the order given.
      */
@@ -126,11 +156,11 @@ final class post_access {
         $names = self::display_names($visible, $reactors, $user);
 
         $result = [];
-        foreach ($visible as $postid => $context) {
-            $canviewreactors = has_capability('local/postreactions:viewreactors', $context, $user);
+        foreach ($visible as $postid => $post) {
+            $canviewreactors = has_capability('local/postreactions:viewreactors', $post->context, $user);
             $result[] = [
                 'postid' => $postid,
-                'canreact' => self::can_react($context, $user),
+                'canreact' => $post->canreact,
                 'reactions' => array_map(fn(array $chip): array => [
                     'type' => $chip['type']->value,
                     'count' => $chip['count'],
@@ -151,7 +181,7 @@ final class post_access {
     /**
      * Load the display names of every Reactor a tooltip will name.
      *
-     * @param array $visible Visible post ids mapped to their forum's context.
+     * @param visible_post[] $visible From {@see visible_posts()}, keyed by post id.
      * @param array $reactors From {@see reactions::reactors()}: post id => Reaction type key => user ids.
      * @param \stdClass $user The viewing user.
      * @return array<int, string> Display names keyed by user id.
@@ -163,7 +193,7 @@ final class post_access {
         foreach ($reactors as $postid => $bytype) {
             foreach ($bytype as $ids) {
                 foreach (reactor_description::shown_ids($ids, (int) $user->id) as $id) {
-                    $contexts[$id] = $visible[$postid];
+                    $contexts[$id] = $visible[$postid]->context;
                 }
             }
         }

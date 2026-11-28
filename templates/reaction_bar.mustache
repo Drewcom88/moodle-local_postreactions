@@ -82,7 +82,7 @@
         <button type="button" class="local-postreactions-chip{{#reacted}} local-postreactions-chip-reacted{{/reacted}}"
                 data-action="local_postreactions-react" data-reaction="{{type}}"
                 aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
-                {{^canreact}}disabled{{/canreact}}
+                {{^canreact}}aria-disabled="true"{{/canreact}}
                 aria-describedby="local-postreactions-tooltip-{{postid}}-{{type}}"
                 aria-label="{{#str}} chiplabel, local_postreactions, { "reaction": {{#quote}}{{label}}{{/quote}}, "count": {{count}} } {{/str}}">
             <img src="{{imageurl}}" alt="" class="local-postreactions-emoji">

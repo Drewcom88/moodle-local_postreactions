@@ -25,6 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['addreaction'] = 'Add reaction';
+$string['cannotreact'] = 'You cannot react to this post at the moment.';
 $string['cannotviewpost'] = 'You cannot view this post.';
 $string['chiplabel'] = '{$a->reaction}: {$a->count}';
 $string['namesand'] = '{$a->list} and {$a->last}';

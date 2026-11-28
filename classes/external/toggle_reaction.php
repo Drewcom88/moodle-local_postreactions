@@ -67,9 +67,12 @@ class toggle_reaction extends external_api {
         if (!isset($visible[$postid])) {
             throw new \moodle_exception('cannotviewpost', 'local_postreactions');
         }
-        $context = $visible[$postid];
-        if (!post_access::can_react($context, $USER)) {
-            throw new \required_capability_exception($context, 'local/postreactions:react', 'nopermissions', '');
+        $post = $visible[$postid];
+        if (!$post->hasreactcapability) {
+            throw new \required_capability_exception($post->context, 'local/postreactions:react', 'nopermissions', '');
+        }
+        if (!$post->canreact) {
+            throw new \moodle_exception('cannotreact', 'local_postreactions');
         }
 
         reactions::toggle($postid, $USER->id, $type);

@@ -46,6 +46,15 @@ final class reactions_external_test extends \externallib_advanced_testcase {
     /** @var \stdClass A student enrolled in the course. */
     private \stdClass $student;
 
+    /** @var \stdClass An editing teacher enrolled in the course. */
+    private \stdClass $teacher;
+
+    /** @var \stdClass The forum. */
+    private \stdClass $forum;
+
+    /** @var \stdClass The discussion. */
+    private \stdClass $discussion;
+
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
@@ -53,11 +62,11 @@ final class reactions_external_test extends \externallib_advanced_testcase {
         $generator = $this->getDataGenerator();
         $this->course = $generator->create_course();
         $this->student = $generator->create_and_enrol($this->course, 'student');
-        $teacher = $generator->create_and_enrol($this->course, 'editingteacher');
-        $forum = $generator->create_module('forum', ['course' => $this->course->id]);
+        $this->teacher = $teacher = $generator->create_and_enrol($this->course, 'editingteacher');
+        $this->forum = $forum = $generator->create_module('forum', ['course' => $this->course->id]);
 
         $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $discussion = $forumgenerator->create_discussion([
+        $this->discussion = $discussion = $forumgenerator->create_discussion([
             'course' => $this->course->id, 'forum' => $forum->id, 'userid' => $teacher->id,
         ]);
         $this->post = (object) ['id' => $discussion->firstpost];
@@ -189,6 +198,62 @@ final class reactions_external_test extends \externallib_advanced_testcase {
         $this->setUser($this->student);
 
         $this->assertSame('Tick (1)', $this->get([$this->post->id])[0]['reactions'][0]['description']);
+    }
+
+    /**
+     * Assert the current user sees the post as read-only and is refused when reacting.
+     */
+    private function assert_read_only(): void {
+        $this->assertFalse($this->get([$this->post->id])[0]['canreact']);
+        try {
+            $this->toggle($this->post->id, 'heart');
+            $this->fail('Reacting should have been refused');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('cannotreact', $e->errorcode);
+        }
+        $this->assertSame([], $this->get([$this->post->id])[0]['reactions']);
+    }
+
+    public function test_locked_discussion_is_read_only_for_students(): void {
+        global $DB;
+        $DB->set_field('forum_discussions', 'timelocked', time() - 60, ['id' => $this->discussion->id]);
+        $this->setUser($this->student);
+
+        $this->assert_read_only();
+    }
+
+    public function test_teachers_who_can_override_a_lock_may_still_react(): void {
+        global $DB;
+        $DB->set_field('forum_discussions', 'timelocked', time() - 60, ['id' => $this->discussion->id]);
+        $this->setUser($this->teacher);
+
+        $this->assertTrue($this->toggle($this->post->id, 'heart')['canreact']);
+    }
+
+    public function test_past_the_cut_off_date_is_read_only_for_students(): void {
+        global $DB;
+        $DB->set_field('forum', 'cutoffdate', time() - 60, ['id' => $this->forum->id]);
+        $this->setUser($this->student);
+
+        $this->assert_read_only();
+    }
+
+    public function test_students_cannot_react_in_an_announcements_forum(): void {
+        $generator = $this->getDataGenerator();
+        $news = $generator->create_module('forum', ['course' => $this->course->id, 'type' => 'news']);
+        $discussion = $generator->get_plugin_generator('mod_forum')->create_discussion([
+            'course' => $this->course->id, 'forum' => $news->id, 'userid' => $this->teacher->id,
+        ]);
+        $this->post = (object) ['id' => $discussion->firstpost];
+        $this->setUser($this->student);
+
+        $this->assert_read_only();
+    }
+
+    public function test_reacting_to_ones_own_post_is_allowed(): void {
+        $this->setUser($this->teacher);
+
+        $this->assertSame(1, $this->toggle($this->post->id, 'thumbsup')['reactions'][0]['count']);
     }
 
     public function test_unknown_reaction_type_is_rejected(): void {

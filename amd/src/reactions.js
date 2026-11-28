@@ -225,6 +225,25 @@ const react = async(bar, type, fromPicker) => {
 };
 
 /**
+ * Report a refused Reaction, then re-render the bar from the server's current view so it reflects what the user
+ * may now do: when reacting has become unavailable, the bar turns read-only.
+ *
+ * @param {HTMLElement} bar The bar
+ * @param {Error} error The refusal
+ */
+const refuse = async(bar, error) => {
+    Notification.exception(error);
+    try {
+        const [summary] = await getReactions([Number(bar.dataset.postId)]);
+        if (summary) {
+            await renderBar(summary);
+        }
+    } catch (refreshError) {
+        Notification.exception(refreshError);
+    }
+};
+
+/**
  * Handle clicks on the add button, Picker options and Chips, and outside any Picker.
  *
  * @param {MouseEvent} event
@@ -243,10 +262,10 @@ const handleClick = (event) => {
     }
 
     const option = event.target.closest(SELECTORS.REACT);
-    if (option && !option.disabled) {
+    if (option && option.getAttribute('aria-disabled') !== 'true') {
         const fromPicker = !!option.closest(SELECTORS.PICKER);
         setPickerOpen(bar, false);
-        react(bar, option.dataset.reaction, fromPicker).catch(Notification.exception);
+        react(bar, option.dataset.reaction, fromPicker).catch((error) => refuse(bar, error));
     }
 };
 
