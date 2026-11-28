@@ -36,6 +36,7 @@ Moodle core's existing grading-oriented assessment of forum posts. Entirely sepa
 - A **Reaction** belongs to exactly one **Reactor** and has exactly one **Reaction type**
 - A **Chip** summarises all **Reactions** of one **Reaction type** on one **Post**
 - Reacting follows the same availability as replying: not possible on a locked discussion or after the forum's cut-off date
+- Reactions are available on a forum only when enabled both site-wide and for that forum (on by default)
 
 ## Example dialogue
 
