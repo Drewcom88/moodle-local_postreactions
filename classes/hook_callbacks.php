@@ -41,11 +41,7 @@ final class hook_callbacks {
             return;
         }
 
-        $types = array_map(fn(reaction_type $type): array => [
-            'type' => $type->value,
-            'label' => $type->label(),
-            'imageurl' => $type->image_url()->out(false),
-        ], reaction_type::cases());
+        $types = array_map(fn(reaction_type $type): string => $type->value, reaction_type::cases());
 
         $PAGE->requires->js_call_amd('local_postreactions/reactions', 'init', [$types]);
     }

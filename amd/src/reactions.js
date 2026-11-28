@@ -22,7 +22,9 @@
  */
 
 import Notification from 'core/notification';
+import {getStrings} from 'core/str';
 import Templates from 'core/templates';
+import {imageUrl} from 'core/url';
 import {getReactions, toggleReaction} from './repository';
 
 const SELECTORS = {
@@ -179,20 +181,37 @@ const handleClick = (event) => {
 };
 
 /**
+ * Look up the label and image of each Reaction type.
+ *
+ * @param {String[]} types Reaction type keys in display order
+ * @returns {Promise<Object[]>} type, label, imageurl for each, in the same order
+ */
+const describeTypes = async(types) => {
+    const labels = await getStrings(types.map((type) => ({key: `reaction:${type}`, component: 'local_postreactions'})));
+    return types.map((type, index) => ({
+        type,
+        label: labels[index],
+        imageurl: imageUrl(`reaction/${type}`, 'local_postreactions'),
+    }));
+};
+
+/**
  * Render the Reaction bar on every post on the page.
  *
- * @param {Object[]} types Every Reaction type in display order: type, label, imageurl
+ * @param {String[]} types Reaction type keys in display order
  */
-export const init = (types) => {
-    reactionTypes = types;
-
+export const init = async(types) => {
     const postids = [...document.querySelectorAll(SELECTORS.POST)].map((post) => Number(post.dataset.postId));
     if (!postids.length) {
         return;
     }
 
     document.addEventListener('click', handleClick);
-    getReactions([...new Set(postids)])
-        .then((summaries) => Promise.all(summaries.map(renderBar)))
-        .catch(Notification.exception);
+    try {
+        const [described, summaries] = await Promise.all([describeTypes(types), getReactions([...new Set(postids)])]);
+        reactionTypes = described;
+        await Promise.all(summaries.map(renderBar));
+    } catch (error) {
+        Notification.exception(error);
+    }
 };

@@ -42,25 +42,6 @@ enum reaction_type: string {
     case THUMBS_DOWN = 'thumbsdown';
 
     /**
-     * The human-readable name of this Reaction type.
-     *
-     * @return string
-     */
-    public function label(): string {
-        return get_string('reaction:' . $this->value, 'local_postreactions');
-    }
-
-    /**
-     * The image URL of this Reaction type's emoji.
-     *
-     * @return \moodle_url
-     */
-    public function image_url(): \moodle_url {
-        global $OUTPUT;
-        return $OUTPUT->image_url('reaction/' . $this->value, 'local_postreactions');
-    }
-
-    /**
      * The position of this Reaction type in the fixed display order.
      *
      * @return int
