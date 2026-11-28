@@ -6,6 +6,12 @@ Lets people react to individual forum posts with a small, fixed set of emoji —
 
 At the bottom-left of every forum post is a **+** button. It opens a strip of reactions; choosing one adds it to the post. Each reaction used on a post appears beside the **+** as a chip: the emoji with a small count overlapping its bottom-right corner. Clicking a chip adds or removes your own reaction of that type, and hovering or focusing it shows who reacted.
 
+![Reactions on a forum post](docs/screenshots/reactions.png)
+
+| Choosing a reaction | Who reacted | On a phone |
+|---|---|---|
+| ![The reaction picker](docs/screenshots/picker.png) | ![A chip's tooltip](docs/screenshots/tooltip.png) | ![The picker at phone width](docs/screenshots/mobile.png) |
+
 ## Features
 
 - Eight reactions, always in this order: 👍 thumbs up, ✅ tick, ❤️ heart, 🧑‍🎓 student, 👩‍🎓 woman student, 😊 smile, 🤔 thinking, 👎 thumbs down.
