@@ -43,6 +43,61 @@ const CLASSES = {
     TOOLTIP_DISMISSED: 'local-postreactions-tooltip-dismissed',
 };
 
+/** Smallest gap, in pixels, kept between a popup and the edges of the area it can be seen in. */
+const VIEWPORT_MARGIN = 8;
+
+/**
+ * The horizontal bounds within which an element is visible: the viewport, narrowed by any ancestor that clips
+ * its overflow (forum posts do).
+ *
+ * @param {HTMLElement} element
+ * @returns {{left: Number, right: Number}}
+ */
+const visibleBounds = (element) => {
+    let left = 0;
+    let right = document.documentElement.clientWidth;
+    for (let ancestor = element.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+        if (window.getComputedStyle(ancestor).overflowX !== 'visible') {
+            const rect = ancestor.getBoundingClientRect();
+            left = Math.max(left, rect.left);
+            right = Math.min(right, rect.right);
+        }
+    }
+    return {left: left + VIEWPORT_MARGIN, right: right - VIEWPORT_MARGIN};
+};
+
+/**
+ * Fit a just-shown popup (Picker or tooltip) within the area it can be seen in: narrow it to that area's width,
+ * letting its contents wrap, then shift it left if it still runs past the right edge.
+ *
+ * @param {HTMLElement|null} popup
+ */
+const keepInViewport = (popup) => {
+    if (!popup) {
+        return;
+    }
+    const bounds = visibleBounds(popup);
+    popup.style.left = '';
+    popup.style.maxWidth = `${Math.max(0, bounds.right - bounds.left)}px`;
+    const rect = popup.getBoundingClientRect();
+    const shift = Math.max(0, Math.min(rect.right - bounds.right, rect.left - bounds.left));
+    if (shift > 0) {
+        popup.style.left = `${-shift}px`;
+    }
+};
+
+/**
+ * Keep a Chip's tooltip on screen when it is shown by hover or keyboard focus.
+ *
+ * @param {Event} event
+ */
+const fitTooltip = (event) => {
+    const chip = event.target.closest?.(SELECTORS.CHIP);
+    if (chip) {
+        keepInViewport(chip.querySelector('[role="tooltip"]'));
+    }
+};
+
 /**
  * Show a dismissed tooltip again once the pointer or focus leaves its Chip.
  *
@@ -182,6 +237,9 @@ const setPickerOpen = (bar, open, moveFocus = false) => {
     }
     picker.hidden = !open;
     button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+        keepInViewport(picker);
+    }
     if (moveFocus) {
         (open ? picker.querySelector('[tabindex="0"]') : button)?.focus();
     }
@@ -397,6 +455,8 @@ export const init = async(types) => {
     document.addEventListener('keydown', handleKeydown);
     document.addEventListener('mouseout', resetTooltip);
     document.addEventListener('focusout', resetTooltip);
+    document.addEventListener('mouseover', fitTooltip);
+    document.addEventListener('focusin', fitTooltip);
     try {
         reactionTypes = await describeTypes(types);
     } catch (error) {
