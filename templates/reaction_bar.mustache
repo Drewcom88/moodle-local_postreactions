@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_postreactions/reaction_bar
+
+    The Reaction bar shown at the bottom-left of a forum post: the add button and Picker,
+    followed by one Chip per Reaction type that has at least one Reaction.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="local_postreactions-toggle-picker" on the add button
+    * data-region="local_postreactions-picker" on the Picker
+    * data-action="local_postreactions-react" and data-reaction on each Picker option and Chip
+
+    Context variables required for this template:
+    * postid - The forum post id
+    * canreact - Whether the viewer may add or remove Reactions
+    * picker - Every Reaction type, in display order: type, label, imageurl
+    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel
+
+    Example context (json):
+    {
+        "postid": 42,
+        "canreact": true,
+        "picker": [
+            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg"},
+            {"type": "heart", "label": "Heart", "imageurl": "https://example.com/heart.svg"}
+        ],
+        "chips": [
+            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
+             "count": 12, "countlabel": "9+"}
+        ]
+    }
+}}
+<div class="local-postreactions d-flex flex-wrap align-items-center" role="group"
+        aria-label="{{#str}} reactions, local_postreactions {{/str}}">
+    {{#canreact}}
+        <div class="local-postreactions-add">
+            <button type="button" class="local-postreactions-addbtn"
+                    data-action="local_postreactions-toggle-picker"
+                    aria-expanded="false"
+                    aria-controls="local-postreactions-picker-{{postid}}"
+                    title="{{#str}} addreaction, local_postreactions {{/str}}"
+                    aria-label="{{#str}} addreaction, local_postreactions {{/str}}">
+                <span aria-hidden="true">+</span>
+            </button>
+            <div class="local-postreactions-picker" id="local-postreactions-picker-{{postid}}"
+                    data-region="local_postreactions-picker" hidden>
+                {{#picker}}
+                    <button type="button" class="local-postreactions-pick"
+                            data-action="local_postreactions-react" data-reaction="{{type}}"
+                            title="{{label}}" aria-label="{{label}}">
+                        <img src="{{imageurl}}" alt="" class="local-postreactions-emoji">
+                    </button>
+                {{/picker}}
+            </div>
+        </div>
+    {{/canreact}}
+    {{#chips}}
+        <button type="button" class="local-postreactions-chip"
+                data-action="local_postreactions-react" data-reaction="{{type}}"
+                {{^canreact}}disabled{{/canreact}}
+                title="{{label}}"
+                aria-label="{{#str}} chiplabel, local_postreactions, { "reaction": {{#quote}}{{label}}{{/quote}}, "count": {{count}} } {{/str}}">
+            <img src="{{imageurl}}" alt="" class="local-postreactions-emoji">
+            <span class="local-postreactions-count" aria-hidden="true">{{countlabel}}</span>
+        </button>
+    {{/chips}}
+</div>

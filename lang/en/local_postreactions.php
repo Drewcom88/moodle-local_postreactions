@@ -24,4 +24,17 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['addreaction'] = 'Add reaction';
+$string['cannotviewpost'] = 'You cannot view this post.';
+$string['chiplabel'] = '{$a->reaction}: {$a->count}';
 $string['pluginname'] = 'Post reactions';
+$string['postreactions:react'] = 'React to forum posts';
+$string['reaction:heart'] = 'Heart';
+$string['reaction:smile'] = 'Smile';
+$string['reaction:student'] = 'Student';
+$string['reaction:thinking'] = 'Thinking';
+$string['reaction:thumbsdown'] = 'Thumbs down';
+$string['reaction:thumbsup'] = 'Thumbs up';
+$string['reaction:tick'] = 'Tick';
+$string['reaction:womanstudent'] = 'Woman student';
+$string['reactions'] = 'Reactions';

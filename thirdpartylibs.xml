@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>pix/reaction</location>
+    <name>OpenMoji</name>
+    <description>Open-source emoji graphics, used for the Reaction type images.</description>
+    <version>17.0.0</version>
+    <license>CC-BY-SA-4.0</license>
+    <licenseversion>4.0</licenseversion>
+    <repository>https://github.com/hfg-gmuend/openmoji</repository>
+    <copyrights>
+      <copyright>OpenMoji, the open-source emoji and icon project (https://openmoji.org)</copyright>
+    </copyrights>
+  </library>
+</libraries>
