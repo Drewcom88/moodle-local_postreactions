@@ -17,6 +17,15 @@
     line-height: 1;
 }
 
+.local-postreactions-chip,
+.local-postreactions-pick {
+    border-radius: 0.5rem;
+}
+
+.local-postreactions-chip-reacted {
+    background-color: rgba(var(--bs-primary-rgb, 15, 108, 191), 0.08);
+}
+
 .local-postreactions-addbtn {
     width: 32px;
     height: 32px;

@@ -22,7 +22,7 @@
  */
 
 import Notification from 'core/notification';
-import {getStrings} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import Templates from 'core/templates';
 import {imageUrl} from 'core/url';
 import {getReactions, toggleReaction} from './repository';
@@ -33,8 +33,10 @@ const SELECTORS = {
     POST_ACTIONS: '[data-region="post-actions-container"]',
     BAR: '[data-region="local_postreactions-bar"]',
     PICKER: '[data-region="local_postreactions-picker"]',
+    PICKER_OPTION: '[data-region="local_postreactions-picker"] [data-action="local_postreactions-react"]',
     TOGGLE_PICKER: '[data-action="local_postreactions-toggle-picker"]',
     REACT: '[data-action="local_postreactions-react"]',
+    CHIP: '.local-postreactions-chip',
 };
 
 /** Counts above this are displayed as "{MAX_DISPLAYED_COUNT}+". */
@@ -42,6 +44,9 @@ const MAX_DISPLAYED_COUNT = 9;
 
 /** @type {Object[]} Every Reaction type in display order: type, label, imageurl. */
 let reactionTypes = [];
+
+/** @type {HTMLElement|null} The visually hidden region announcing Reaction changes to screen readers. */
+let liveRegion = null;
 
 /**
  * Find the descendants of a post matching a selector that belong to that post, not to a nested reply.
@@ -89,15 +94,19 @@ const getBarContainer = (post) => {
  * @returns {Object}
  */
 const buildContext = (summary) => {
-    const counts = new Map(summary.reactions.map((reaction) => [reaction.type, reaction]));
+    const held = new Map(summary.reactions.map((reaction) => [reaction.type, reaction]));
     return {
         postid: summary.postid,
         canreact: summary.canreact,
-        picker: reactionTypes,
+        picker: reactionTypes.map((type, index) => ({
+            ...type,
+            first: index === 0,
+            reacted: held.get(type.type)?.reacted ?? false,
+        })),
         chips: reactionTypes
-            .filter((type) => counts.has(type.type))
+            .filter((type) => held.has(type.type))
             .map((type) => {
-                const {count, reacted} = counts.get(type.type);
+                const {count, reacted} = held.get(type.type);
                 return {
                     ...type,
                     count,
@@ -112,32 +121,53 @@ const buildContext = (summary) => {
  * Render a post's Reaction bar from its summary.
  *
  * @param {Object} summary The post's summary from the web service
- * @returns {Promise}
+ * @returns {Promise<HTMLElement|null>} The bar, once rendered
  */
 const renderBar = async(summary) => {
     const post = document.querySelector(`${SELECTORS.POST}[data-post-id="${summary.postid}"]`);
     const container = post ? getBarContainer(post) : null;
     if (!container) {
-        return;
+        return null;
     }
     const {html, js} = await Templates.renderForPromise('local_postreactions/reaction_bar', buildContext(summary));
     Templates.replaceNodeContents(container, html, js);
+    return container;
 };
 
 /**
- * Show or hide a Picker.
+ * Announce a change to screen-reader users.
+ *
+ * @param {String} message
+ */
+const announce = (message) => {
+    if (!liveRegion) {
+        liveRegion = document.createElement('div');
+        liveRegion.className = 'sr-only visually-hidden';
+        liveRegion.setAttribute('aria-live', 'polite');
+        liveRegion.dataset.region = 'local_postreactions-announcer';
+        document.body.append(liveRegion);
+    }
+    liveRegion.textContent = message;
+};
+
+/**
+ * Show or hide a Picker, moving focus into it when opened and back to the add button when closed.
  *
  * @param {HTMLElement} bar The bar containing the Picker
  * @param {Boolean} open Whether to show it
+ * @param {Boolean} moveFocus Whether to move keyboard focus
  */
-const setPickerOpen = (bar, open) => {
+const setPickerOpen = (bar, open, moveFocus = false) => {
     const picker = bar.querySelector(SELECTORS.PICKER);
     const button = bar.querySelector(SELECTORS.TOGGLE_PICKER);
-    if (!picker || !button) {
+    if (!picker || !button || picker.hidden === !open) {
         return;
     }
     picker.hidden = !open;
     button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (moveFocus) {
+        (open ? picker.querySelector('[tabindex="0"]') : button)?.focus();
+    }
 };
 
 /**
@@ -154,6 +184,30 @@ const closeOtherPickers = (keep) => {
 };
 
 /**
+ * Toggle the viewer's Reaction, re-render the bar, restore focus and announce the result.
+ *
+ * @param {HTMLElement} bar The bar
+ * @param {String} type The Reaction type key
+ * @param {Boolean} fromPicker Whether the Reaction was chosen in the Picker
+ */
+const react = async(bar, type, fromPicker) => {
+    const summary = await toggleReaction(Number(bar.dataset.postId), type);
+    await renderBar(summary);
+
+    // Return focus to where the user was: the add button after picking, else the same Chip if it remains.
+    const chip = fromPicker ? null : bar.querySelector(`${SELECTORS.CHIP}[data-reaction="${type}"]`);
+    (chip || bar.querySelector(SELECTORS.TOGGLE_PICKER))?.focus();
+
+    const reaction = summary.reactions.find((item) => item.type === type);
+    const label = reactionTypes.find((item) => item.type === type)?.label ?? type;
+    const held = reaction?.reacted ?? false;
+    announce(await getString(held ? 'reactionadded' : 'reactionremoved', 'local_postreactions', {
+        reaction: label,
+        count: reaction?.count ?? 0,
+    }));
+};
+
+/**
  * Handle clicks on the add button, Picker options and Chips, and outside any Picker.
  *
  * @param {MouseEvent} event
@@ -167,17 +221,58 @@ const handleClick = (event) => {
 
     const toggle = event.target.closest(SELECTORS.TOGGLE_PICKER);
     if (toggle) {
-        setPickerOpen(bar, toggle.getAttribute('aria-expanded') !== 'true');
+        setPickerOpen(bar, toggle.getAttribute('aria-expanded') !== 'true', true);
         return;
     }
 
-    const react = event.target.closest(SELECTORS.REACT);
-    if (react && !react.disabled) {
+    const option = event.target.closest(SELECTORS.REACT);
+    if (option && !option.disabled) {
+        const fromPicker = !!option.closest(SELECTORS.PICKER);
         setPickerOpen(bar, false);
-        toggleReaction(Number(bar.dataset.postId), react.dataset.reaction)
-            .then(renderBar)
-            .catch(Notification.exception);
+        react(bar, option.dataset.reaction, fromPicker).catch(Notification.exception);
     }
+};
+
+/**
+ * Handle Escape anywhere in a bar, and arrow, Home and End keys within a Picker.
+ *
+ * @param {KeyboardEvent} event
+ */
+const handleKeydown = (event) => {
+    const bar = event.target.closest(SELECTORS.BAR);
+    if (!bar) {
+        return;
+    }
+
+    if (event.key === 'Escape') {
+        const picker = bar.querySelector(SELECTORS.PICKER);
+        if (picker && !picker.hidden) {
+            event.preventDefault();
+            setPickerOpen(bar, false, true);
+        }
+        return;
+    }
+
+    if (!event.target.closest(SELECTORS.PICKER)) {
+        return;
+    }
+    const options = [...bar.querySelectorAll(SELECTORS.PICKER_OPTION)];
+    const current = options.indexOf(event.target.closest(SELECTORS.REACT));
+    const targets = {
+        ArrowRight: current + 1,
+        ArrowDown: current + 1,
+        ArrowLeft: current - 1,
+        ArrowUp: current - 1,
+        Home: 0,
+        End: options.length - 1,
+    };
+    if (!(event.key in targets) || current === -1) {
+        return;
+    }
+    event.preventDefault();
+    const next = options[(targets[event.key] + options.length) % options.length];
+    options.forEach((option) => option.setAttribute('tabindex', option === next ? '0' : '-1'));
+    next.focus();
 };
 
 /**
@@ -207,6 +302,7 @@ export const init = async(types) => {
     }
 
     document.addEventListener('click', handleClick);
+    document.addEventListener('keydown', handleKeydown);
     try {
         const [described, summaries] = await Promise.all([describeTypes(types), getReactions([...new Set(postids)])]);
         reactionTypes = described;

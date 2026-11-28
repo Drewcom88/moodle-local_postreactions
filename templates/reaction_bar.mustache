@@ -31,20 +31,21 @@
     Context variables required for this template:
     * postid - The forum post id
     * canreact - Whether the viewer may add or remove Reactions
-    * picker - Every Reaction type, in display order: type, label, imageurl
-    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel
+    * picker - Every Reaction type, in display order: type, label, imageurl, reacted, first
+    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel, reacted
 
     Example context (json):
     {
         "postid": 42,
         "canreact": true,
         "picker": [
-            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg"},
-            {"type": "heart", "label": "Heart", "imageurl": "https://example.com/heart.svg"}
+            {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
+             "reacted": true, "first": true},
+            {"type": "heart", "label": "Heart", "imageurl": "https://example.com/heart.svg", "reacted": false}
         ],
         "chips": [
             {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
-             "count": 12, "countlabel": "9+"}
+             "count": 12, "countlabel": "9+", "reacted": true}
         ]
     }
 }}
@@ -61,10 +62,13 @@
                 <span aria-hidden="true">+</span>
             </button>
             <div class="local-postreactions-picker" id="local-postreactions-picker-{{postid}}"
-                    data-region="local_postreactions-picker" hidden>
+                    data-region="local_postreactions-picker" role="toolbar"
+                    aria-label="{{#str}} addreaction, local_postreactions {{/str}}" hidden>
                 {{#picker}}
                     <button type="button" class="local-postreactions-pick"
                             data-action="local_postreactions-react" data-reaction="{{type}}"
+                            tabindex="{{#first}}0{{/first}}{{^first}}-1{{/first}}"
+                            aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
                             title="{{label}}" aria-label="{{label}}">
                         <img src="{{imageurl}}" alt="" class="local-postreactions-emoji">
                     </button>
@@ -73,8 +77,9 @@
         </div>
     {{/canreact}}
     {{#chips}}
-        <button type="button" class="local-postreactions-chip"
+        <button type="button" class="local-postreactions-chip{{#reacted}} local-postreactions-chip-reacted{{/reacted}}"
                 data-action="local_postreactions-react" data-reaction="{{type}}"
+                aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
                 {{^canreact}}disabled{{/canreact}}
                 title="{{label}}"
                 aria-label="{{#str}} chiplabel, local_postreactions, { "reaction": {{#quote}}{{label}}{{/quote}}, "count": {{count}} } {{/str}}">
