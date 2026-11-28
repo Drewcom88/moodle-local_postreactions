@@ -37,7 +37,7 @@ final class reactor_description {
      * @param int[] $reactorids The Reactors' user ids, earliest first.
      * @param int $viewerid The viewing user's id.
      * @param bool $canviewreactors Whether the viewer may see who reacted.
-     * @param array<int, string> $names Display names keyed by user id, for at least the first MAX_NAMED Reactors.
+     * @param array $names Display names keyed by user id, for at least the first MAX_NAMED Reactors.
      * @return string
      */
     public static function describe(
@@ -75,7 +75,7 @@ final class reactor_description {
      *
      * @param int[] $reactorids The Reactors' user ids, earliest first.
      * @param int $viewerid The viewing user's id.
-     * @param array<int, string> $names Display names keyed by user id.
+     * @param array $names Display names keyed by user id.
      * @return string[]
      */
     private static function named(array $reactorids, int $viewerid, array $names): array {

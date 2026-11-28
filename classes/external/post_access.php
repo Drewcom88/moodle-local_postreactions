@@ -115,7 +115,7 @@ final class post_access {
     /**
      * Export the Reactions on visible posts in the shape described by {@see post_structure()}.
      *
-     * @param array<int, \context_module> $visible Visible post ids mapped to their forum's context.
+     * @param array $visible Visible post ids mapped to their forum's context.
      * @param \stdClass $user The viewing user.
      * @return array[] One entry per post, in the order given.
      */
@@ -151,8 +151,8 @@ final class post_access {
     /**
      * Load the display names of every Reactor a tooltip will name.
      *
-     * @param array<int, \context_module> $visible Visible post ids mapped to their forum's context.
-     * @param array<int, array<string, int[]>> $reactors From {@see reactions::reactors()}.
+     * @param array $visible Visible post ids mapped to their forum's context.
+     * @param array $reactors From {@see reactions::reactors()}: post id => Reaction type key => user ids.
      * @param \stdClass $user The viewing user.
      * @return array<int, string> Display names keyed by user id.
      */
