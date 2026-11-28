@@ -39,6 +39,22 @@ const SELECTORS = {
     CHIP: '.local-postreactions-chip',
 };
 
+const CLASSES = {
+    TOOLTIP_DISMISSED: 'local-postreactions-tooltip-dismissed',
+};
+
+/**
+ * Show a dismissed tooltip again once the pointer or focus leaves its Chip.
+ *
+ * @param {Event} event
+ */
+const resetTooltip = (event) => {
+    const chip = event.target.closest?.(SELECTORS.CHIP);
+    if (chip && !chip.contains(event.relatedTarget)) {
+        chip.classList.remove(CLASSES.TOOLTIP_DISMISSED);
+    }
+};
+
 /** Counts above this are displayed as "{MAX_DISPLAYED_COUNT}+". */
 const MAX_DISPLAYED_COUNT = 9;
 
@@ -106,11 +122,12 @@ const buildContext = (summary) => {
         chips: reactionTypes
             .filter((type) => held.has(type.type))
             .map((type) => {
-                const {count, reacted} = held.get(type.type);
+                const {count, reacted, description} = held.get(type.type);
                 return {
                     ...type,
                     count,
                     reacted,
+                    description,
                     countlabel: count > MAX_DISPLAYED_COUNT ? `${MAX_DISPLAYED_COUNT}+` : String(count),
                 };
             }),
@@ -245,6 +262,11 @@ const handleKeydown = (event) => {
     }
 
     if (event.key === 'Escape') {
+        const chip = event.target.closest(SELECTORS.CHIP);
+        if (chip) {
+            // Let the user dismiss a Chip's tooltip without moving focus.
+            chip.classList.add(CLASSES.TOOLTIP_DISMISSED);
+        }
         const picker = bar.querySelector(SELECTORS.PICKER);
         if (picker && !picker.hidden) {
             event.preventDefault();
@@ -303,6 +325,8 @@ export const init = async(types) => {
 
     document.addEventListener('click', handleClick);
     document.addEventListener('keydown', handleKeydown);
+    document.addEventListener('mouseout', resetTooltip);
+    document.addEventListener('focusout', resetTooltip);
     try {
         const [described, summaries] = await Promise.all([describeTypes(types), getReactions([...new Set(postids)])]);
         reactionTypes = described;

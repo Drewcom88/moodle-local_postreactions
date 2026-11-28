@@ -17,6 +17,8 @@
 namespace local_postreactions\external;
 
 use core_external\external_api;
+use local_postreactions\reactions;
+use local_postreactions\reactor_description;
 use mod_forum\local\container;
 
 /**
@@ -103,6 +105,7 @@ final class post_access {
                     'type' => new \core_external\external_value(PARAM_ALPHA, 'Reaction type key'),
                     'count' => new \core_external\external_value(PARAM_INT, 'Number of Reactions of this type'),
                     'reacted' => new \core_external\external_value(PARAM_BOOL, 'Whether the current user holds one'),
+                    'description' => new \core_external\external_value(PARAM_TEXT, 'Who reacted, for the Chip tooltip'),
                 ]),
                 'Reactions on the post, one entry per Reaction type with at least one Reaction, in display order'
             ),
@@ -110,22 +113,71 @@ final class post_access {
     }
 
     /**
-     * Export one post's summary in the shape described by {@see post_structure()}.
+     * Export the Reactions on visible posts in the shape described by {@see post_structure()}.
      *
-     * @param int $postid The forum post id.
-     * @param bool $canreact Whether the current user may react.
-     * @param array $chips The post's entry from {@see \local_postreactions\reactions::summaries()}.
-     * @return array
+     * @param array<int, \context_module> $visible Visible post ids mapped to their forum's context.
+     * @param \stdClass $user The viewing user.
+     * @return array[] One entry per post, in the order given.
      */
-    public static function export_post(int $postid, bool $canreact, array $chips): array {
-        return [
-            'postid' => $postid,
-            'canreact' => $canreact,
-            'reactions' => array_map(fn(array $chip): array => [
-                'type' => $chip['type']->value,
-                'count' => $chip['count'],
-                'reacted' => $chip['reacted'],
-            ], $chips),
-        ];
+    public static function export_posts(array $visible, \stdClass $user): array {
+        $postids = array_keys($visible);
+        $summaries = reactions::summaries($postids, $user->id);
+        $reactors = reactions::reactors($postids);
+        $names = self::display_names($visible, $reactors, $user);
+
+        $result = [];
+        foreach ($visible as $postid => $context) {
+            $canviewreactors = has_capability('local/postreactions:viewreactors', $context, $user);
+            $result[] = [
+                'postid' => $postid,
+                'canreact' => self::can_react($context, $user),
+                'reactions' => array_map(fn(array $chip): array => [
+                    'type' => $chip['type']->value,
+                    'count' => $chip['count'],
+                    'reacted' => $chip['reacted'],
+                    'description' => reactor_description::describe(
+                        $chip['type'],
+                        $reactors[$postid][$chip['type']->value] ?? [],
+                        (int) $user->id,
+                        $canviewreactors,
+                        $names
+                    ),
+                ], $summaries[$postid]),
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Load the display names of every Reactor a tooltip will name.
+     *
+     * @param array<int, \context_module> $visible Visible post ids mapped to their forum's context.
+     * @param array<int, array<string, int[]>> $reactors From {@see reactions::reactors()}.
+     * @param \stdClass $user The viewing user.
+     * @return array<int, string> Display names keyed by user id.
+     */
+    private static function display_names(array $visible, array $reactors, \stdClass $user): array {
+        global $DB;
+
+        $contexts = [];
+        foreach ($reactors as $postid => $bytype) {
+            foreach ($bytype as $ids) {
+                foreach (reactor_description::shown_ids($ids, (int) $user->id) as $id) {
+                    $contexts[$id] = $visible[$postid];
+                }
+            }
+        }
+        unset($contexts[$user->id]);
+        if (!$contexts) {
+            return [];
+        }
+
+        $fields = 'id, ' . implode(', ', \core_user\fields::get_name_fields());
+        $users = $DB->get_records_list('user', 'id', array_keys($contexts), '', $fields);
+        $names = [];
+        foreach ($users as $id => $record) {
+            $names[$id] = fullname($record, has_capability('moodle/site:viewfullnames', $contexts[$id], $user));
+        }
+        return $names;
     }
 }

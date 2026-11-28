@@ -32,7 +32,8 @@
     * postid - The forum post id
     * canreact - Whether the viewer may add or remove Reactions
     * picker - Every Reaction type, in display order: type, label, imageurl, reacted, first
-    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel, reacted
+    * chips - Reaction types with Reactions, in display order: type, label, imageurl, count, countlabel, reacted,
+      description (who reacted, shown as a tooltip on hover and focus)
 
     Example context (json):
     {
@@ -45,7 +46,8 @@
         ],
         "chips": [
             {"type": "thumbsup", "label": "Thumbs up", "imageurl": "https://example.com/thumbsup.svg",
-             "count": 12, "countlabel": "9+", "reacted": true}
+             "count": 12, "countlabel": "9+", "reacted": true,
+             "description": "Thumbs up (12): You, Alice Smith and 10 others"}
         ]
     }
 }}
@@ -81,10 +83,12 @@
                 data-action="local_postreactions-react" data-reaction="{{type}}"
                 aria-pressed="{{#reacted}}true{{/reacted}}{{^reacted}}false{{/reacted}}"
                 {{^canreact}}disabled{{/canreact}}
-                title="{{label}}"
+                aria-describedby="local-postreactions-tooltip-{{postid}}-{{type}}"
                 aria-label="{{#str}} chiplabel, local_postreactions, { "reaction": {{#quote}}{{label}}{{/quote}}, "count": {{count}} } {{/str}}">
             <img src="{{imageurl}}" alt="" class="local-postreactions-emoji">
             <span class="local-postreactions-count" aria-hidden="true">{{countlabel}}</span>
+            <span class="local-postreactions-tooltip" id="local-postreactions-tooltip-{{postid}}-{{type}}"
+                    role="tooltip">{{description}}</span>
         </button>
     {{/chips}}
 </div>

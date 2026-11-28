@@ -74,8 +74,7 @@ class toggle_reaction extends external_api {
 
         reactions::toggle($postid, $USER->id, $type);
 
-        $summaries = reactions::summaries([$postid], $USER->id);
-        return post_access::export_post($postid, true, $summaries[$postid]);
+        return post_access::export_posts($visible, $USER)[0];
     }
 
     /**

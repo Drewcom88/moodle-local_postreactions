@@ -80,3 +80,28 @@
 .local-postreactions-pick:focus .local-postreactions-emoji {
     transform: scale(1.2);
 }
+
+.local-postreactions-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    z-index: 1010;
+    display: none;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--bs-emphasis-color, #212529);
+    color: var(--bs-body-bg, #fff);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.local-postreactions-chip:hover .local-postreactions-tooltip,
+.local-postreactions-chip:focus-visible .local-postreactions-tooltip {
+    display: block;
+}
+
+.local-postreactions-chip.local-postreactions-tooltip-dismissed .local-postreactions-tooltip {
+    display: none;
+}

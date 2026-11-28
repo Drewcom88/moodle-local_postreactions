@@ -20,7 +20,6 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_value;
-use local_postreactions\reactions;
 
 /**
  * Get the Reactions on a set of forum posts.
@@ -52,14 +51,7 @@ class get_reactions extends external_api {
 
         ['postids' => $postids] = self::validate_parameters(self::execute_parameters(), ['postids' => $postids]);
 
-        $visible = post_access::visible_posts($postids, $USER);
-        $summaries = reactions::summaries(array_keys($visible), $USER->id);
-
-        $result = [];
-        foreach ($visible as $postid => $context) {
-            $result[] = post_access::export_post($postid, post_access::can_react($context, $USER), $summaries[$postid]);
-        }
-        return $result;
+        return post_access::export_posts(post_access::visible_posts($postids, $USER), $USER);
     }
 
     /**

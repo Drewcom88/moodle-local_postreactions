@@ -102,4 +102,28 @@ final class reactions {
         }
         return $summaries;
     }
+
+    /**
+     * List who holds each Reaction type on each of the given posts, earliest first.
+     *
+     * @param int[] $postids The forum post ids.
+     * @return array<int, array<string, int[]>> Post id => Reaction type key => user ids.
+     */
+    public static function reactors(array $postids): array {
+        global $DB;
+
+        $postids = array_values(array_unique(array_map('intval', $postids)));
+        if (!$postids) {
+            return [];
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal($postids, SQL_PARAMS_NAMED);
+        $rows = $DB->get_recordset_select(self::TABLE, "postid $insql", $params, 'timecreated, id', 'id, postid, reaction, userid');
+        $reactors = [];
+        foreach ($rows as $row) {
+            $reactors[(int) $row->postid][$row->reaction][] = (int) $row->userid;
+        }
+        $rows->close();
+        return $reactors;
+    }
 }
