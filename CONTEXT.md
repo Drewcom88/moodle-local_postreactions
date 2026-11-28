@@ -22,7 +22,7 @@ A single message in a core Moodle forum discussion, of any forum type. The thing
 The row at the bottom-left of a Post containing the add button followed by its Chips.
 
 **Chip**:
-The display of one Reaction type on one Post: the emoji with its count overlapping its bottom-right corner. Shown only when the count is at least one; highlighted when the viewer is one of its Reactors. Activating a Chip toggles the viewer's own Reaction of that type.
+The display of one Reaction type on one Post: the emoji with its count overlapping its bottom-right corner (counts above nine shown as "9+"). Shown only when the count is at least one; highlighted when the viewer is one of its Reactors. Activating a Chip toggles the viewer's own Reaction of that type.
 
 **Picker**:
 The horizontal strip of all Reaction types revealed by the add button.
