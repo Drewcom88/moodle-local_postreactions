@@ -9,7 +9,7 @@ One person's choice of one Reaction type on one Post. A person may hold several 
 _Avoid_: Like, vote, rating
 
 **Reaction type**:
-One of the fixed emoji a Reaction can be: thumbs up, thumbs down, thinking, smile, heart, tick. The set is fixed by the plugin, not configurable.
+One of the fixed emoji a Reaction can be, always presented in this order: thumbs up, tick, heart, student, woman student, smile, thinking, thumbs down. The set and its order are fixed by the plugin, not configurable.
 _Avoid_: Emoji (when meaning the concept rather than the glyph), icon
 
 **Reactor**:
