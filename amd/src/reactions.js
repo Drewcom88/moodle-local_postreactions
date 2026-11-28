@@ -237,6 +237,9 @@ const refuse = async(bar, error) => {
         const [summary] = await getReactions([Number(bar.dataset.postId)]);
         if (summary) {
             await renderBar(summary);
+        } else {
+            // Reactions are no longer available on this post at all.
+            bar.remove();
         }
     } catch (refreshError) {
         Notification.exception(refreshError);

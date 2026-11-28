@@ -37,7 +37,10 @@ final class hook_callbacks {
     public static function before_footer_html_generation(before_footer_html_generation $hook): void {
         global $PAGE;
 
-        if (!in_array($PAGE->pagetype, self::FORUM_POST_PAGES, true)) {
+        if (!in_array($PAGE->pagetype, self::FORUM_POST_PAGES, true) || !forum_settings::site_enabled()) {
+            return;
+        }
+        if ($PAGE->cm && !forum_settings::forum_enabled((int) $PAGE->cm->id)) {
             return;
         }
 

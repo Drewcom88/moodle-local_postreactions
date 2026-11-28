@@ -63,11 +63,14 @@ class toggle_reaction extends external_api {
             throw new \invalid_parameter_exception('Unknown reaction type: ' . $reaction);
         }
 
-        $visible = post_access::visible_posts([$postid], $USER);
+        $visible = post_access::visible_posts([$postid], $USER, true);
         if (!isset($visible[$postid])) {
             throw new \moodle_exception('cannotviewpost', 'local_postreactions');
         }
         $post = $visible[$postid];
+        if (!$post->enabled) {
+            throw new \moodle_exception('reactionsdisabled', 'local_postreactions');
+        }
         if (!$post->hasreactcapability) {
             throw new \required_capability_exception($post->context, 'local/postreactions:react', 'nopermissions', '');
         }

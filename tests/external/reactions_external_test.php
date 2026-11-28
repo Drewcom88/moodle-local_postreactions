@@ -256,6 +256,34 @@ final class reactions_external_test extends \externallib_advanced_testcase {
         $this->assertSame(1, $this->toggle($this->post->id, 'thumbsup')['reactions'][0]['count']);
     }
 
+    public function test_switched_off_forum_shows_nothing_and_refuses_writes(): void {
+        $this->getDataGenerator()->get_plugin_generator('local_postreactions')->create_reaction([
+            'postid' => $this->post->id, 'userid' => $this->teacher->id, 'reaction' => 'heart',
+        ]);
+        \local_postreactions\forum_settings::set_forum_enabled($this->forum->cmid, false);
+        $this->setUser($this->student);
+
+        $this->assertSame([], $this->get([$this->post->id]));
+        try {
+            $this->toggle($this->post->id, 'heart');
+            $this->fail('Reacting should have been refused');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('reactionsdisabled', $e->errorcode);
+        }
+
+        \local_postreactions\forum_settings::set_forum_enabled($this->forum->cmid, true);
+        $this->assertSame(1, $this->get([$this->post->id])[0]['reactions'][0]['count']);
+    }
+
+    public function test_site_switch_off_refuses_writes_everywhere(): void {
+        set_config('enabled', 0, 'local_postreactions');
+        $this->setUser($this->student);
+
+        $this->assertSame([], $this->get([$this->post->id]));
+        $this->expectException(\moodle_exception::class);
+        $this->toggle($this->post->id, 'heart');
+    }
+
     public function test_unknown_reaction_type_is_rejected(): void {
         $this->setUser($this->student);
 

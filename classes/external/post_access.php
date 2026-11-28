@@ -17,6 +17,7 @@
 namespace local_postreactions\external;
 
 use core_external\external_api;
+use local_postreactions\forum_settings;
 use local_postreactions\reactions;
 use local_postreactions\reactor_description;
 use mod_forum\local\container;
@@ -36,11 +37,14 @@ final class post_access {
      * replying: it needs the react capability and the forum's own permission to post in the discussion, so it is
      * unavailable in locked discussions, after the cut-off date, and wherever the user cannot reply.
      *
+     * Posts in forums where Reactions are switched off are left out too, unless asked for.
+     *
      * @param int[] $postids The forum post ids.
      * @param \stdClass $user The user viewing the posts.
+     * @param bool $includedisabled Whether to include posts in forums where Reactions are switched off.
      * @return visible_post[] Keyed by post id.
      */
-    public static function visible_posts(array $postids, \stdClass $user): array {
+    public static function visible_posts(array $postids, \stdClass $user, bool $includedisabled = false): array {
         if (!$postids) {
             return [];
         }
@@ -73,6 +77,10 @@ final class post_access {
                 continue;
             }
             $context = $forum->get_context();
+            $enabled = forum_settings::available((int) $forum->get_course_module_record()->id);
+            if (!$enabled && !$includedisabled) {
+                continue;
+            }
             if (!isset($capabilitymanagers[$forum->get_id()])) {
                 external_api::validate_context($context);
                 $capabilitymanagers[$forum->get_id()] = container::get_manager_factory()->get_capability_manager($forum);
@@ -85,8 +93,8 @@ final class post_access {
             if ($hascapability && !isset($canpost[$discussion->get_id()])) {
                 $canpost[$discussion->get_id()] = self::can_post_in_discussion($forum, $discussion, $user);
             }
-            $canreact = $hascapability && $canpost[$discussion->get_id()];
-            $visible[$post->get_id()] = new visible_post($context, $canreact, $hascapability);
+            $canreact = $enabled && $hascapability && $canpost[$discussion->get_id()];
+            $visible[$post->get_id()] = new visible_post($context, $canreact, $hascapability, $enabled);
         }
         return $visible;
     }

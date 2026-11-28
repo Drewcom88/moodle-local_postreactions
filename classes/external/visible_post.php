@@ -33,16 +33,21 @@ final class visible_post {
     /** @var bool Whether the user holds local/postreactions:react, regardless of the forum's state. */
     public readonly bool $hasreactcapability;
 
+    /** @var bool Whether Reactions are switched on for the post's forum and site-wide. */
+    public readonly bool $enabled;
+
     /**
      * Constructor.
      *
      * @param \context_module $context The forum's context.
      * @param bool $canreact Whether the user may add or remove Reactions on the post.
      * @param bool $hasreactcapability Whether the user holds local/postreactions:react, regardless of the forum's state.
+     * @param bool $enabled Whether Reactions are switched on for the post's forum and site-wide.
      */
-    public function __construct(\context_module $context, bool $canreact, bool $hasreactcapability) {
+    public function __construct(\context_module $context, bool $canreact, bool $hasreactcapability, bool $enabled) {
         $this->context = $context;
         $this->canreact = $canreact;
         $this->hasreactcapability = $hasreactcapability;
+        $this->enabled = $enabled;
     }
 }
